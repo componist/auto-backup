@@ -8,13 +8,13 @@ return [
     'username' => env('DB_USERNAME'),
     'password' => env('DB_PASSWORD'),
     'host' => env('DB_HOST', '127.0.0.1'),
-    'port' => env('DB_PORT', 3306),
+    'port' => (int) env('DB_PORT', 3306),
 
-    // Empfänger-Adresse für Benachrichtigungen
-    'notify_email' => env('BACKUP_NOTIFY_EMAIL', 'admin@deine-domain.de'),
+    'notify_email' => env('BACKUP_NOTIFY_EMAIL'),
 
     'settings' => [
         'send_mail_by_success' => true,
     ],
-    'backup_daily_at' => '01:00'
+
+    'backup_daily_at' => env('BACKUP_DAILY_AT', '01:00'),
 ];

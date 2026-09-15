@@ -1,41 +1,59 @@
-# AutoBackup Readme
+# Componist Backup (CLI)
 
-## Publish config file
+Laravel-Package für den **CLI-/Scheduler-Auto-Dump** von MySQL: Artisan-Command, optionaler Queue-Job, ZIP-Archiv und Rotation alter Backups. Ergänzt das Dashboard-Package `reinholdjesse/backup` (UI + Admin-Gate).
 
-```bash
-php artisan vendor:publish --tag="componist_backup"
-```
+## Installation
 
-## Add your .env file
-```
-BACKUP_NOTIFY_EMAIL="your@mail.com"
-```
-
-## Run command backup now
-php artisan queue:work
+Im Monorepo bereits registriert (`Componist\Backup\BackupServiceProvider`).
 
 ```bash
+php artisan vendor:publish --tag=componist.backup
+```
+
+## Konfiguration
+
+Config-Key: `componist_backup` (`config/componist_backup.php`).
+
+| Key / `.env` | Beschreibung |
+|--------------|--------------|
+| `path` | Backup-Verzeichnis (Standard: `storage/backups`) |
+| `max_backups` | Anzahl behaltener ZIP-Dateien (Standard: 7) |
+| `DB_*` | MySQL-Zugangsdaten (Fallback: `database.connections.mysql`) |
+| `BACKUP_NOTIFY_EMAIL` | E-Mail bei Erfolg/Fehler |
+| `BACKUP_DAILY_AT` | Scheduler-Zeit (Standard: `01:00`) |
+
+## Nutzung
+
+```bash
+# In Queue stellen (Standard)
 php artisan componist:db-backup
+
+# Synchron ausführen (Cron ohne Worker)
+php artisan componist:db-backup --sync
 ```
 
-## Config file
-```php
-return [
-    'path' => storage_path('backups'),
-    'max_backups' => 7,
+Der Package-Scheduler führt täglich `componist:db-backup --sync` zur konfigurierten Zeit aus.
 
-    'database' => env('DB_DATABASE'),
-    'username' => env('DB_USERNAME'),
-    'password' => env('DB_PASSWORD'),
-    'host' => env('DB_HOST', '127.0.0.1'),
-    'port' => env('DB_PORT', 3306),
+## Commands
 
-    // mail adress for Notification
-    'notify_email' => env('BACKUP_NOTIFY_EMAIL', 'admin@deine-domain.de'),
+| Command | Beschreibung |
+|---------|--------------|
+| `php artisan componist:db-backup` | Dump starten (Queue-Job) |
+| `php artisan componist:db-backup --sync` | Dump synchron ausführen |
 
-    'settings' => [
-        'send_mail_by_success' => true,
-    ],
-    'backup_daily_at' => '01:00'
-];
+## Berechtigungen
+
+Kein HTTP-/Admin-Gate — Ausführung nur per CLI/Cron. Dashboard-Zugriff und Admin-Gate liegen in `reinholdjesse/backup`.
+
+## Tests
+
+```bash
+php artisan test --compact --testsuite="Componist Backup CLI"
 ```
+
+## Hinweise
+
+- **PDO-Dump** — keine Shell-Interpolation / kein `mysqldump` via `passthru`
+- **Identifier-Guard** — Tabellen-/Spaltennamen validiert und gequotet
+- **Path-Jail** — nur unter konfiguriertem Root, Dateinamen `backup_YYYY-MM-DD_HH-mm-ss.zip`
+- Erfolgs-Mail nur wenn `BACKUP_NOTIFY_EMAIL` gesetzt und gültig

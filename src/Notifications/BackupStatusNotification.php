@@ -1,6 +1,6 @@
 <?php
 
-declare(stirct_types=1);
+declare(strict_types=1);
 
 namespace Componist\Backup\Notifications;
 
@@ -12,50 +12,35 @@ class BackupStatusNotification extends Notification
 {
     use Queueable;
 
-    protected $status;
-
-    protected $message;
-
-    public function __construct(string $status, string $message)
-    {
-        $this->status = $status;
-        $this->message = $message;
-    }
+    public function __construct(
+        protected string $status,
+        protected string $message,
+    ) {}
 
     /**
-     * Get the notification's delivery channels.
-     *
-     * @param  mixed  $notifiable
-     * @return array
+     * @return list<string>
      */
-    public function via($notifiable)
+    public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     *
-     * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
-     */
-    public function toMail($notifiable)
+    public function toMail(object $notifiable): MailMessage
     {
+        $appName = (string) config('app.name', 'App');
+
         return (new MailMessage)
-            ->subject($this->status === 'success' ? '✅ Backup erfolgreich '.env('APP_NAME') : '❌ Backup fehlgeschlagen '.env('APP_NAME'))
+            ->subject($this->status === 'success'
+                ? 'Backup erfolgreich – '.$appName
+                : 'Backup fehlgeschlagen – '.$appName)
             ->line($this->message);
     }
 
     /**
-     * Get the array representation of the notification.
-     *
-     * @param  mixed  $notifiable
-     * @return array
+     * @return array<string, mixed>
      */
-    public function toArray($notifiable)
+    public function toArray(object $notifiable): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 }

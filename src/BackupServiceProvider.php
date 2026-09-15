@@ -4,38 +4,36 @@ declare(strict_types=1);
 
 namespace Componist\Backup;
 
+use Componist\Backup\Application\DatabaseBackupService;
 use Componist\Backup\Commands\DatabaseBackupCommand;
+use Componist\Backup\Infrastructure\PdoMysqlDumpService;
+use Componist\Backup\Infrastructure\BackupIdentifierGuard;
+use Componist\Backup\Infrastructure\BackupPathGuard;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 class BackupServiceProvider extends ServiceProvider
 {
-    /**
-     * Register services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        // $this->mergeConfigFrom(__DIR__.'../../config/componist_autobackup.php', 'name');
+        $this->mergeConfigFrom(__DIR__.'/../config/componist_backup.php', 'componist_backup');
+
+        $this->app->singleton(BackupIdentifierGuard::class);
+        $this->app->singleton(BackupPathGuard::class);
+        $this->app->singleton(PdoMysqlDumpService::class);
+        $this->app->singleton(DatabaseBackupService::class);
     }
 
-    /**
-     * Bootstrap services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
-
         $this->commands([
             DatabaseBackupCommand::class,
         ]);
 
-        $this->app->booted(function () {
+        $this->app->booted(function (): void {
             $schedule = $this->app->make(Schedule::class);
-            $schedule->command('componist:db-backup')->dailyAt(config('componist_backup.backup_daily_at'));
-            // $schedule->command('componist:db-backup')->everyMinute();
+            $dailyAt = (string) config('componist_backup.backup_daily_at', '01:00');
+            $schedule->command('componist:db-backup --sync')->dailyAt($dailyAt);
         });
 
         $this->publishes([
